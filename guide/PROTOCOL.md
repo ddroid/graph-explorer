@@ -72,6 +72,8 @@ _.storage('db_is_empty', {}, {})
 _.storage('db_root', {}, {})
 _.storage('db_keys', {}, {})
 _.storage('db_raw', {}, {})
+_.storage('db_put', {}, { path: '/src/new.js', entry })
+_.storage('db_delete', {}, { path: '/src/old.js' })
 ```
 
 The parent sends responses with the request head as the cause:

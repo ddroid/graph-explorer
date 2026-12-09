@@ -113,6 +113,10 @@ async function boot () {
         result = db.keys()
       } else if (operation === 'db_raw') {
         result = db.raw()
+      } else if (operation === 'db_put') {
+        result = db.put(params.path, params.entry)
+      } else if (operation === 'db_delete') {
+        result = db.delete(params.path)
       } else {
         console.warn('[page.js] Unknown db operation:', operation)
         result = null
