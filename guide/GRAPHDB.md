@@ -80,3 +80,11 @@ Use `{ result: null }` when the database is not ready or the operation is unknow
 
 - `db_initialized`: `{ entries }` — tells `graph_explorer` the database is ready for its initial render from `'/'`.
 - `db_entries_updated`: `{ updated, added, removed }` — tells `graph_explorer` which base paths changed so it patches affected nodes and expanded subtrees in place without rebuilding from `'/'` or losing expansion, selection, or scroll position.
+
+## STATE Adapter (`lib/state_graph.js`)
+
+`state_graph({ root, entries })` converts a `sdb.admin.get_all()` snapshot into a `graphdb`-compatible map:
+
+- Maps `root` to `'/'`, guarantees no `|` in keys, and drops dangling references.
+- Attaches each node's `drive` datasets under `subs` (marking datasets in `inputs` with `active: true` and `*`), attaches each dataset's `files` under `subs`, and links `hubs` back up (`file -> dataset -> owner node`).
+- Preserves original STATE `id`, `kind`, `state_type`, `raw`, and `active` fields on entries.
