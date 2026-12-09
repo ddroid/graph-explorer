@@ -53,6 +53,7 @@ _.graph_explorer('db_response', { cause: request_msg.head }, { result })
 ```
 
 For complete protocol documentation, see [PROTOCOL.md](./guide/PROTOCOL.md).
+For the `graphdb` constructor and storage contract, see [GRAPHDB.md](./guide/GRAPHDB.md).
 
 ## Data Flow
 
