@@ -90,11 +90,19 @@ The response payload stays:
 
 Use `null` for unavailable data, unknown operations, and missing paths. The parent may log errors locally, but the wire contract remains `{ result }`.
 
-The parent also initializes the graph:
+The parent also initializes and incrementally updates the graph:
 
 ```javascript
 _.graph_explorer('db_initialized', {}, { entries })
+_.graph_explorer('db_entries_updated', {}, {
+  updated: ['/code/app'],
+  added: ['/code/app/new.js'],
+  removed: ['/code/app/old.js']
+})
 ```
+
+- `db_initialized` triggers the initial render from `'/'`.
+- `db_entries_updated` patches affected visible nodes and expanded subtrees in place without rebuilding from `'/'` or resetting expansion, selection, or scroll position. All three arrays (`updated`, `added`, `removed`) are optional.
 
 ## Incoming Messages: Parent -> Graph Explorer
 

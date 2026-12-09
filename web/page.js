@@ -114,9 +114,21 @@ async function boot () {
       } else if (operation === 'db_raw') {
         result = db.raw()
       } else if (operation === 'db_put') {
+        const existed = db.has(params.path)
         result = db.put(params.path, params.entry)
+        send_response(request_head, result)
+        if (result) {
+          notify_db_entries_updated(existed ? { updated: [params.path] } : { added: [params.path] })
+        }
+        return
       } else if (operation === 'db_delete') {
+        const affected_parents = find_referencing_paths(db.raw(), params.path)
         result = db.delete(params.path)
+        send_response(request_head, result)
+        if (result) {
+          notify_db_entries_updated({ removed: [params.path], updated: affected_parents })
+        }
+        return
       } else {
         console.warn('[page.js] Unknown db operation:', operation)
         result = null
@@ -146,14 +158,50 @@ async function boot () {
       notify_db_initialized({})
       return
     }
+    const prev_entries = latest_entries
     db = graphdb(parsed_data)
     latest_entries = parsed_data
-    notify_db_initialized(parsed_data)
+    if (prev_entries !== null) {
+      notify_db_entries_updated(diff_entries(prev_entries, parsed_data))
+    } else {
+      notify_db_initialized(parsed_data)
+    }
   }
 
   function notify_db_initialized (entries) {
     if (!graph_explorer_connected) return
     send_graph_explorer_message('db_initialized', {}, { entries })
+  }
+
+  function notify_db_entries_updated ({ updated = [], added = [], removed = [] }) {
+    if (!graph_explorer_connected) return
+    if (!updated.length && !added.length && !removed.length) return
+    send_graph_explorer_message('db_entries_updated', {}, { updated, added, removed })
+  }
+
+  function find_referencing_paths (entries, target_path) {
+    const parents = []
+    for (const [path, entry] of Object.entries(entries)) {
+      if (!entry || typeof entry !== 'object') continue
+      const in_subs = Array.isArray(entry.subs) && entry.subs.includes(target_path)
+      const in_hubs = Array.isArray(entry.hubs) && entry.hubs.includes(target_path)
+      if (in_subs || in_hubs) parents.push(path)
+    }
+    return parents
+  }
+
+  function diff_entries (prev_entries, next_entries) {
+    const updated = []
+    const added = []
+    const removed = []
+    for (const key of Object.keys(next_entries)) {
+      if (!(key in prev_entries)) added.push(key)
+      else if (JSON.stringify(prev_entries[key]) !== JSON.stringify(next_entries[key])) updated.push(key)
+    }
+    for (const key of Object.keys(prev_entries)) {
+      if (!(key in next_entries)) removed.push(key)
+    }
+    return { updated, added, removed }
   }
 
   function sync_initial_state_to_child () {
