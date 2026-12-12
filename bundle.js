@@ -1024,6 +1024,7 @@ async function graph_explorer (opts, invite) {
     }
 
     paths.forEach((path, i) => flags_handler(path, data[i]))
+    render_menubar()
 
     function flags_handler (path, data) {
       const value = parse_json_data(data, path)
@@ -1094,6 +1095,7 @@ async function graph_explorer (opts, invite) {
       return
     }
     undo_stack = parsed_data
+    render_menubar()
   }
 
   // Helper to persist component state to the drive.
