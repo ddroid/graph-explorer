@@ -50,7 +50,6 @@ async function graph_explorer (opts, invite) {
   let is_rendering = false // Flag to prevent concurrent rendering operations in virtual scrolling.
   let spacer_element = null // DOM element used to manage scroll position when hubs are toggled.
   let spacer_initial_height = 0
-  let hub_num = 0 // Counter for expanded hubs.
   let last_clicked_node = null // Track the last clicked node instance path for highlighting.
   let root_wand_state = null // Store original root wand state when replaced with jump button
   const manipulated_inside_search = {}
@@ -978,7 +977,6 @@ async function graph_explorer (opts, invite) {
     render_menubar()
     render_searchbar()
     await handle_mode_change()
-    if (mode === 'search' && search_query) await perform_search(search_query)
 
     function mode_handler (path, data) {
       const value = parse_json_data(data, path)
@@ -1316,7 +1314,6 @@ async function graph_explorer (opts, invite) {
     })
 
     function set_scroll_and_sync () {
-      drive_updated_by_scroll = true
       container.scrollTop = new_scroll_top
       container.scrollLeft = old_scroll_left
       vertical_scroll_value = container.scrollTop
@@ -1711,7 +1708,8 @@ async function graph_explorer (opts, invite) {
   async function handle_mode_change () {
     menubar.style.display = mode === 'default' ? 'none' : 'flex'
     render_searchbar()
-    await build_and_render_view()
+    if (mode === 'search' && search_query) await perform_search(search_query)
+    else await build_and_render_view()
   }
 
   async function toggle_search_mode () {
@@ -2271,7 +2269,6 @@ async function graph_explorer (opts, invite) {
   async function toggle_hubs (instance_path) {
     const state = get_or_create_state(instance_states, instance_path)
     const was_expanded = state.expanded_hubs
-    state.expanded_hubs ? hub_num-- : hub_num++
     state.expanded_hubs = !state.expanded_hubs
 
     // Update view order tracking for the toggled hubs
@@ -2609,7 +2606,6 @@ async function graph_explorer (opts, invite) {
         spacer_element.remove()
         spacer_element = null
         spacer_initial_height = 0
-        hub_num = 0
       }
 
       vertical_scroll_value = update_scroll_state({ current_value: vertical_scroll_value, new_value: container.scrollTop, name: 'vertical_scroll_value' })
@@ -2826,7 +2822,6 @@ async function graph_explorer (opts, invite) {
 
     if (state.expanded_hubs && Array.isArray(entry.hubs)) {
       state.expanded_hubs = false
-      hub_num = Math.max(0, hub_num - 1) // Decrement hub counter
       for (const hub_path of entry.hubs) {
         await collapse_and_remove_instance(hub_path, instance_path, instance_states, db)
       }
@@ -2847,7 +2842,6 @@ async function graph_explorer (opts, invite) {
 
     if (state.expanded_hubs && Array.isArray(entry.hubs)) {
       state.expanded_hubs = false
-      hub_num = Math.max(0, hub_num - 1)
       for (const hub_path of entry.hubs) {
         await collapse_and_remove_instance(hub_path, instance_path, instance_states, db)
       }
@@ -2882,7 +2876,6 @@ async function graph_explorer (opts, invite) {
 
     if (state.expanded_hubs && Array.isArray(entry.hubs)) {
       state.expanded_hubs = false
-      hub_num = Math.max(0, hub_num - 1)
       for (const hub_path of entry.hubs) {
         await collapse_and_remove_instance_recursively(hub_path, instance_path, instance_states, db)
       }
@@ -3232,7 +3225,8 @@ async function graph_explorer (opts, invite) {
   }
 
   function handle_spacer_element ({ hub_toggle, existing_height, new_scroll_top, sync_fn }) {
-    if (hub_toggle || hub_num > 0) {
+    const has_open_hubs = Object.values(instance_states).some(state => state.expanded_hubs)
+    if (hub_toggle || has_open_hubs) {
       spacer_element = document.createElement('div')
       spacer_element.className = 'spacer'
       container.appendChild(spacer_element)
@@ -3552,7 +3546,7 @@ function fallback_module () {
           'horizontal_scroll_value.json': { raw: '0' },
           'selected_instance_paths.json': { raw: '[]' },
           'confirmed_selected.json': { raw: '[]' },
-          'instance_states.json': { raw: '{}' },
+          'instance_states.json': { raw: '{"|/":{"expanded_subs":true,"expanded_hubs":false}}' },
           'search_entry_states.json': { raw: '{}' },
           'last_clicked_node.json': { raw: 'null' },
           'view_order_tracking.json': { raw: '{}' }
